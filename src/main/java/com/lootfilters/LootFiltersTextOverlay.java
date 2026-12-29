@@ -89,12 +89,7 @@ public class LootFiltersTextOverlay extends Overlay {
         var placedLabels = new ArrayList<Rectangle>();
         var entries = new ArrayList<>(plugin.getTileItemIndex().entrySet());
         if (config.preventOverlap()) {
-            // labels only get pushed one way (up, or down if reversed), so place the ones at the other end first
-            var direction = config.reverseOverlay() ? 1 : -1;
-            entries.sort(Comparator
-                    .<Map.Entry<Tile, List<PluginTileItem>>>comparingInt(e -> direction * getCanvasY(e.getKey()))
-                    .thenComparingInt(e -> e.getKey().getWorldLocation().getX())
-                    .thenComparingInt(e -> e.getKey().getWorldLocation().getY()));
+            entries.sort((a, b) -> compareTiles(a.getKey(), b.getKey()));
         }
 
         for (var entry : entries) {
@@ -356,6 +351,20 @@ public class LootFiltersTextOverlay extends Overlay {
         text.render(g);
 
         return image.getHeight();
+    }
+
+    // labels only get pushed one way (up, or down if reversed), so place the ones at the other end first
+    private int compareTiles(Tile a, Tile b) {
+        var aY = getCanvasY(a);
+        var bY = getCanvasY(b);
+        if (aY != bY) {
+            return config.reverseOverlay() ? aY - bY : bY - aY;
+        }
+
+        // same height on screen, any order works as long as it's the same every frame
+        var aLoc = a.getWorldLocation();
+        var bLoc = b.getWorldLocation();
+        return aLoc.getX() != bLoc.getX() ? aLoc.getX() - bLoc.getX() : aLoc.getY() - bLoc.getY();
     }
 
     private int getCanvasY(Tile tile) {
