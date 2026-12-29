@@ -305,6 +305,14 @@ public interface LootFiltersConfig extends Config {
     )
     default boolean reverseOverlay() { return false; }
     @ConfigItem(
+            keyName = "preventOverlap",
+            name = "Prevent label overlap",
+            description = "Move labels in the text overlay so they don't cover labels from other tiles. Does not apply in compact mode.",
+            section = displayOverrides,
+            position = 98
+    )
+    default boolean preventOverlap() { return false; }
+    @ConfigItem(
             keyName = "compactMode",
             name = "Compact mode",
             description = "Enable the \"compact\" overlay mode which renders icons instead of item names.<br>Certain display properties, such as the type of despawn timer, do not apply in compact mode.",

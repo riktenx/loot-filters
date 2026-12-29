@@ -29,6 +29,7 @@ import javax.inject.Inject;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -85,7 +86,18 @@ public class LootFiltersTextOverlay extends Overlay {
         var hoveredHide = new AtomicInteger(-1);
         var hoveredHighlight = new AtomicInteger(-1);
 
-        for (var entry : plugin.getTileItemIndex().entrySet()) {
+        var placedLabels = new ArrayList<Rectangle>();
+        var entries = new ArrayList<>(plugin.getTileItemIndex().entrySet());
+        if (config.preventOverlap()) {
+            // labels only get pushed one way (up, or down if reversed), so place the ones at the other end first
+            var direction = config.reverseOverlay() ? 1 : -1;
+            entries.sort(Comparator
+                    .<Map.Entry<Tile, List<PluginTileItem>>>comparingInt(e -> direction * getCanvasY(e.getKey()))
+                    .thenComparingInt(e -> e.getKey().getWorldLocation().getX())
+                    .thenComparingInt(e -> e.getKey().getWorldLocation().getY()));
+        }
+
+        for (var entry : entries) {
             var tile = entry.getKey();
             if (tile.getItemLayer() == null) {
                 continue;
@@ -184,6 +196,24 @@ public class LootFiltersTextOverlay extends Overlay {
                 var textHeight = fm.getHeight();
                 var visualOffset = config.reverseOverlay() ? -(shift + textHeight) : shift;
 
+                var boundingBox = new Rectangle(
+                        textPoint.x - BOX_PAD, textPoint.y - visualOffset - textHeight - BOX_PAD,
+                        textWidth + 2 * BOX_PAD, textHeight + 2 * BOX_PAD);
+
+                if (config.iconPosition() == IconPosition.INSIDE) { // correct for previous image offset
+                    boundingBox.x -= iconWidth;
+                    boundingBox.width += iconWidth;
+                }
+
+                // labels revealed by the hotkey don't claim space, the others would jump away from the mouse
+                if (config.preventOverlap() && !match.isHideOverlay()) {
+                    var label = getLabelBounds(boundingBox, iconWidth, fm, match);
+                    var dy = moveToFreeSpot(label, placedLabels);
+                    boundingBox.y += dy;
+                    visualOffset -= dy;
+                    currentOffset += Math.abs(dy);
+                }
+
                 var text = new TextComponent();
                 text.setText(displayText);
                 text.setColor(match.isHidden() ? config.hiddenColor() : match.getTextColor());
@@ -195,15 +225,6 @@ public class LootFiltersTextOverlay extends Overlay {
                 }
                 if (match.getTextAccent() != null) {
                     text.setTextAccent(match.getTextAccent());
-                }
-
-                var boundingBox = new Rectangle(
-                        textPoint.x - BOX_PAD, textPoint.y - visualOffset - textHeight - BOX_PAD,
-                        textWidth + 2 * BOX_PAD, textHeight + 2 * BOX_PAD);
-
-                if (config.iconPosition() == IconPosition.INSIDE) { // correct for previous image offset
-                    boundingBox.x -= iconWidth;
-                    boundingBox.width += iconWidth;
                 }
 
                 if (match.getBackgroundColor() != null) {
@@ -335,6 +356,46 @@ public class LootFiltersTextOverlay extends Overlay {
         text.render(g);
 
         return image.getHeight();
+    }
+
+    private int getCanvasY(Tile tile) {
+        var point = Perspective.localToCanvas(client, tile.getLocalLocation(), tile.getPlane());
+        return point != null ? point.getY() : 0; // null = not drawn, order doesn't matter
+    }
+
+    // everything drawn for a label: the box plus the icon and timer next to it
+    private Rectangle getLabelBounds(Rectangle boundingBox, int iconWidth, FontMetrics fm, DisplayConfig display) {
+        var bounds = new Rectangle(boundingBox);
+        if (config.iconPosition() == IconPosition.OUTSIDE) {
+            bounds.x -= iconWidth + 1;
+            bounds.width += iconWidth + 1;
+        }
+        if (display.isShowDespawn()) { // even before the threshold, or labels jump when the timer appears
+            var isPie = config.despawnTimerType() == DespawnTimerType.PIE;
+            var timerWidth = isPie ? 2 * TIMER_RADIUS + BOX_PAD + 1 : fm.stringWidth("000.0") + 1;
+            bounds.x -= isPie ? timerWidth : 0;
+            bounds.width += timerWidth;
+        }
+        // drawRect draws 1px past the width and height
+        bounds.width++;
+        bounds.height++;
+        return bounds;
+    }
+
+    private int moveToFreeSpot(Rectangle label, List<Rectangle> placedLabels) {
+        var startY = label.y;
+        var moved = true;
+        while (moved) { // a move can land on a label we already checked
+            moved = false;
+            for (var other : placedLabels) {
+                if (label.intersects(other)) {
+                    label.y = config.reverseOverlay() ? other.y + other.height : other.y - label.height;
+                    moved = true;
+                }
+            }
+        }
+        placedLabels.add(label);
+        return label.y - startY;
     }
 
     private Color getDespawnTextColor(PluginTileItem item) {
