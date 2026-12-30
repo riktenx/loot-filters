@@ -32,15 +32,15 @@ public class OrCondition extends Condition {
 
     @Override
     public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
-        var isSettled = true;
+        Boolean result = false;
         for (var rule : rules) {
-            var result = rule.testItemType(plugin, item);
-            if (result == null) {
-                isSettled = false;
-            } else if (result) {
-                return result;
+            var ruleResult = rule.testItemType(plugin, item);
+            if (ruleResult == null) {
+                result = null;
+            } else if (ruleResult) {
+                return true;
             }
         }
-        return isSettled ? false : null;
+        return result;
     }
 }

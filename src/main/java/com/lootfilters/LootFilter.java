@@ -122,20 +122,16 @@ public class LootFilter {
         return display;
     }
 
-    /**
-     * The rules that could ever match an item with this one's id. Nearly all of a large filter is about other items, and
-     * that never changes, so it is only worked out for the first of each.
-     */
     private List<FilterRule> findRulesForType(LootFiltersPlugin plugin, PluginTileItem item) {
         var found = new ArrayList<FilterRule>();
         for (var rule : rules) {
             var result = rule.getCond().testItemType(plugin, item);
-            if (result != null && !result) {
+            if (Boolean.FALSE.equals(result)) {
                 continue;
             }
 
             found.add(rule);
-            if (result != null && rule.isTerminal()) {
+            if (Boolean.TRUE.equals(result) && rule.isTerminal()) {
                 break;
             }
         }

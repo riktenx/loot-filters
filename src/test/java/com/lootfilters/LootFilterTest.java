@@ -8,7 +8,6 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Items of one type share the rules that could match it, but not the answers that depend on the item itself. */
 public class LootFilterTest {
     private static final int COAL = 453;
     private static final int BONES = 526;

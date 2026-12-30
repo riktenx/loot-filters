@@ -7,6 +7,7 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.lootfilters.util.TextUtil.isInfixWildcard;
 
@@ -15,13 +16,8 @@ import static com.lootfilters.util.TextUtil.isInfixWildcard;
 public class ItemNameCondition extends LeafCondition {
     private final List<String> names;
 
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private final Matcher[] matchers;
-
     public ItemNameCondition(List<String> names) {
-        this.names = names;
-        this.matchers = names.stream().map(Matcher::new).toArray(Matcher[]::new);
+        this.names = names.stream().map(String::toLowerCase).collect(Collectors.toList());
     }
 
     public ItemNameCondition(String name) {
@@ -30,60 +26,32 @@ public class ItemNameCondition extends LeafCondition {
 
     @Override
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
-        for (var matcher : matchers) {
-            if (matcher.test(item)) {
+        for (var name : names) {
+            if (test(item.getLowercaseName(), name)) {
                 return true;
             }
         }
         return false;
     }
 
-    private enum MatchType { ANY, CONTAINS, ENDS_WITH, STARTS_WITH, INFIX, EXACT }
-
-    /**
-     * A name with its wildcards worked out up front, since every rule can be tested against every item that spawns.
-     */
-    private static class Matcher {
-        private final MatchType type;
-        private final String text;
-        private final String suffix;
-
-        private Matcher(String target) {
-            var lowercase = target.toLowerCase();
-            var infixSuffix = "";
-            if (target.equals("*")) {
-                type = MatchType.ANY;
-                text = "";
-            } else if (target.startsWith("*") && target.endsWith("*")) {
-                type = MatchType.CONTAINS;
-                text = lowercase.substring(1, lowercase.length() - 1);
-            } else if (target.startsWith("*")) {
-                type = MatchType.ENDS_WITH;
-                text = lowercase.substring(1);
-            } else if (target.endsWith("*")) {
-                type = MatchType.STARTS_WITH;
-                text = lowercase.substring(0, lowercase.length() - 1);
-            } else if (isInfixWildcard(target)) {
-                type = MatchType.INFIX;
-                text = lowercase.substring(0, lowercase.indexOf('*'));
-                infixSuffix = lowercase.substring(lowercase.indexOf('*') + 1);
-            } else {
-                type = MatchType.EXACT;
-                text = target;
-            }
-            suffix = infixSuffix;
+    private boolean test(String name, String target) {
+        if (!target.contains("*")) {
+            return name.equals(target);
+        } else if (target.equals("*")) {
+            return true;
+        } else if (target.startsWith("*") && target.endsWith("*")) {
+            return name.contains(target.substring(1, target.length() - 1));
+        } else if (target.startsWith("*")) {
+            return name.endsWith(target.substring(1));
+        } else if (target.endsWith("*")) {
+            return name.startsWith(target.substring(0, target.length() - 1));
+        } else if (isInfixWildcard(target)) {
+            var index = target.indexOf('*');
+            var before = target.substring(0, index);
+            var after = target.substring(index + 1);
+            return name.startsWith(before) && name.endsWith(after);
         }
-
-        private boolean test(PluginTileItem item) {
-            switch (type) {
-                case ANY: return true;
-                case CONTAINS: return item.getLowercaseName().contains(text);
-                case ENDS_WITH: return item.getLowercaseName().endsWith(text);
-                case STARTS_WITH: return item.getLowercaseName().startsWith(text);
-                case INFIX: return item.getLowercaseName().startsWith(text) && item.getLowercaseName().endsWith(suffix);
-                default: return item.getName().equalsIgnoreCase(text);
-            }
-        }
+        return name.equals(target);
     }
 
     @Override
