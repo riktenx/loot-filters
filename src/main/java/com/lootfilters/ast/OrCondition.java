@@ -22,6 +22,25 @@ public class OrCondition extends Condition {
 
     @Override
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
-        return rules.stream().anyMatch(it -> it.test(plugin, item));
+        for (var rule : rules) {
+            if (rule.test(plugin, item)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        Boolean result = false;
+        for (var rule : rules) {
+            var ruleResult = rule.testItemType(plugin, item);
+            if (ruleResult == null) {
+                result = null;
+            } else if (ruleResult) {
+                return true;
+            }
+        }
+        return result;
     }
 }

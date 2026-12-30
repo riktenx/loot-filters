@@ -19,4 +19,9 @@ public class ItemGeTradeableCondition extends LeafCondition {
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
         return item.isGeTradeable() == target;
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        return test(plugin, item);
+    }
 }

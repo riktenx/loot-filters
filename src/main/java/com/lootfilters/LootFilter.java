@@ -8,6 +8,7 @@ import com.lootfilters.lang.Sources;
 import com.lootfilters.lang.TokenStream;
 import com.lootfilters.lang.TokenizeException;
 import com.lootfilters.model.PluginTileItem;
+import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NonNull;
@@ -16,6 +17,7 @@ import lombok.ToString;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,11 @@ public class LootFilter {
     private final String filename;
     private final String description;
     private final List<FilterRule> rules;
+
+    @Getter(AccessLevel.NONE)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private final Map<Integer, List<FilterRule>> rulesByItemId = new HashMap<>();
 
     private LootFilter(Builder builder) {
         name = builder.name;
@@ -101,7 +108,7 @@ public class LootFilter {
         var display = new DisplayConfig(Color.WHITE).toBuilder()
                 .compact(plugin.getConfig().compactMode())
                 .build();
-        for (var rule : rules) {
+        for (var rule : rulesByItemId.computeIfAbsent(item.getId(), id -> findRulesForType(plugin, item))) {
             if (!rule.getCond().test(plugin, item)) {
                 continue;
             }
@@ -113,6 +120,22 @@ public class LootFilter {
             }
         }
         return display;
+    }
+
+    private List<FilterRule> findRulesForType(LootFiltersPlugin plugin, PluginTileItem item) {
+        var found = new ArrayList<FilterRule>();
+        for (var rule : rules) {
+            var result = rule.getCond().testItemType(plugin, item);
+            if (Boolean.FALSE.equals(result)) {
+                continue;
+            }
+
+            found.add(rule);
+            if (Boolean.TRUE.equals(result) && rule.isTerminal()) {
+                break;
+            }
+        }
+        return found;
     }
 
     public static Builder builder() {

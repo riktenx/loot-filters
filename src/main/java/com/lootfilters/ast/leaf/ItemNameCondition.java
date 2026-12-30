@@ -7,6 +7,7 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.lootfilters.util.TextUtil.isInfixWildcard;
 
@@ -16,34 +17,45 @@ public class ItemNameCondition extends LeafCondition {
     private final List<String> names;
 
     public ItemNameCondition(List<String> names) {
-        this.names = names;
+        this.names = names.stream().map(String::toLowerCase).collect(Collectors.toList());
     }
 
     public ItemNameCondition(String name) {
-        this.names = List.of(name);
+        this(List.of(name));
     }
 
     @Override
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
-        return names.stream().anyMatch(it -> test(item.getName(), it));
+        for (var name : names) {
+            if (test(item.getLowercaseName(), name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean test(String name, String target) {
-        if (target.equals("*")) {
+        if (!target.contains("*")) {
+            return name.equals(target);
+        } else if (target.equals("*")) {
             return true;
         } else if (target.startsWith("*") && target.endsWith("*")) {
-            return name.toLowerCase().contains(target.toLowerCase().substring(1, target.length() - 1));
+            return name.contains(target.substring(1, target.length() - 1));
         } else if (target.startsWith("*")) {
-            return name.toLowerCase().endsWith(target.toLowerCase().substring(1));
+            return name.endsWith(target.substring(1));
         } else if (target.endsWith("*")) {
-            return name.toLowerCase().startsWith(target.toLowerCase().substring(0, target.length() - 1));
+            return name.startsWith(target.substring(0, target.length() - 1));
         } else if (isInfixWildcard(target)) {
-            var lowercase = name.toLowerCase();
             var index = target.indexOf('*');
-            var before = target.substring(0, index).toLowerCase();
-            var after = target.substring(index + 1).toLowerCase();
-            return lowercase.startsWith(before) && lowercase.endsWith(after);
+            var before = target.substring(0, index);
+            var after = target.substring(index + 1);
+            return name.startsWith(before) && name.endsWith(after);
         }
-        return name.equalsIgnoreCase(target);
+        return name.equals(target);
+    }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        return test(plugin, item);
     }
 }

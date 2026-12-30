@@ -22,6 +22,25 @@ public class AndCondition extends Condition {
 
     @Override
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
-        return rules.stream().allMatch(it -> it.test(plugin, item));
+        for (var rule : rules) {
+            if (!rule.test(plugin, item)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        Boolean result = true;
+        for (var rule : rules) {
+            var ruleResult = rule.testItemType(plugin, item);
+            if (ruleResult == null) {
+                result = null;
+            } else if (!ruleResult) {
+                return false;
+            }
+        }
+        return result;
     }
 }

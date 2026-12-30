@@ -19,4 +19,9 @@ public class ItemNotedCondition extends LeafCondition {
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
         return item.isNoted() == target;
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        return test(plugin, item);
+    }
 }
