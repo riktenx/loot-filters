@@ -19,4 +19,9 @@ public class ItemTradeableCondition extends LeafCondition {
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
         return item.isMoney() ? target : item.isTradeable() == target;
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        return test(plugin, item);
+    }
 }

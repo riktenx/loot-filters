@@ -33,4 +33,9 @@ public class ItemIdCondition extends LeafCondition {
         }
         return false;
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        return test(plugin, item);
+    }
 }

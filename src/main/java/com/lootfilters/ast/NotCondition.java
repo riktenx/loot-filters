@@ -18,4 +18,10 @@ public class NotCondition extends Condition {
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
         return !inner.test(plugin, item);
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        var result = inner.testItemType(plugin, item);
+        return result == null ? null : !result;
+    }
 }

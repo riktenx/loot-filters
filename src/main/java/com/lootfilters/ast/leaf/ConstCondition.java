@@ -21,4 +21,9 @@ public class ConstCondition extends LeafCondition {
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
         return target;
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        return test(plugin, item);
+    }
 }

@@ -29,4 +29,18 @@ public class AndCondition extends Condition {
         }
         return true;
     }
+
+    @Override
+    public Boolean testItemType(LootFiltersPlugin plugin, PluginTileItem item) {
+        var isSettled = true;
+        for (var rule : rules) {
+            var result = rule.testItemType(plugin, item);
+            if (result == null) {
+                isSettled = false;
+            } else if (!result) {
+                return result;
+            }
+        }
+        return isSettled ? true : null;
+    }
 }
