@@ -25,6 +25,12 @@ public class ItemIdCondition extends LeafCondition {
 
     @Override
     public boolean test(LootFiltersPlugin plugin, PluginTileItem item) {
-        return ids.stream().anyMatch(it -> item.getId() == it);
+        var itemId = item.getId();
+        for (int id : ids) {
+            if (id == itemId) {
+                return true;
+            }
+        }
+        return false;
     }
 }

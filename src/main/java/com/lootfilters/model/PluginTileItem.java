@@ -13,6 +13,7 @@ import java.time.Instant;
 public class PluginTileItem {
     private final TileItem item;
     @Getter private final String name;
+    @Getter private final String lowercaseName;
     private final long gePrice;
     @Getter private final int haPrice;
     @Getter private final WorldPoint worldPoint;
@@ -34,6 +35,7 @@ public class PluginTileItem {
 
         this.item = item;
         this.name = composition.getName();
+        this.lowercaseName = name.toLowerCase();
         this.gePrice = plugin.getItemManager().getItemPrice(item.getId());
         this.haPrice = composition.getHaPrice();
         this.worldPoint = WorldPoint.fromLocalInstance(plugin.getClient(), tile.getLocalLocation());
